@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Axxro Digital — Client Onboarding</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    /* ── THEME VARIABLES ── */
+    :root[data-theme="dark"] {
+      --bg:     #050508;
+      --bg1:    #0d0d12;
+      --bg2:    #13131a;
+      --bg3:    #1a1a24;
+      --border: rgba(255,255,255,0.07);
+      --b2:     rgba(255,255,255,0.12);
+      --accent: #7c6af7;
+      --accent2:#a998ff;
+      --accentS:rgba(124,106,247,0.10);
+      --accentG:rgba(124,106,247,0.18);
+      --green:  #34d399;
+      --greenS: rgba(52,211,153,0.10);
+      --amber:  #fbbf24;
+      --red:    #f87171;
+      --redS:   rgba(248,113,113,0.10);
+      --t1:     #f0f0f5;
+      --t2:     #9090a8;
+      --t3:     #50505e;
+      --shadow: rgba(0,0,0,0.5);
+      --toggle-bg: #1a1a24;
+      --toggle-border: rgba(255,255,255,0.1);
+    }
+    :root[data-theme="light"] {
+      --bg:     #f4f4f8;
+      --bg1:    #ffffff;
+      --bg2:    #f8f8fc;
+      --bg3:    #efeff5;
+      --border: rgba(0,0,0,0.08);
+      --b2:     rgba(0,0,0,0.15);
+      --accent: #6c5ce7;
+      --accent2:#8b7cf8;
+      --accentS:rgba(108,92,231,0.08);
+      --accentG:rgba(108,92,231,0.15);
+      --green:  #10b981;
+      --greenS: rgba(16,185,129,0.08);
+      --amber:  #f59e0b;
+      --red:    #ef4444;
+      --redS:   rgba(239,68,68,0.08);
+      --t1:     #111118;
+      --t2:     #555568;
+      --t3:     #9898aa;
+      --shadow: rgba(0,0,0,0.08);
+      --toggle-bg: #ffffff;
+      --toggle-border: rgba(0,0,0,0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--t1);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 16px 80px;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* ── THEME TOGGLE ── */
+    .theme-toggle {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--toggle-bg);
+      border: 1px solid var(--toggle-border);
+      border-radius: 40px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 2px 12px var(--shadow);
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
+    .theme-toggle .tt-icon { font-size: 13px; line-height: 1; }
+    .theme-toggle .tt-label {
+      font-size: 11px; font-weight: 600;
+      color: var(--t2); letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tt-track {
+      width: 32px; height: 17px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      position: relative;
+      transition: background 0.2s;
+    }
+    [data-theme="dark"] .tt-track { background: var(--accentS); border-color: var(--accentG); }
+    .tt-thumb {
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      background: var(--t3);
+      position: absolute;
+      top: 2px; left: 2px;
+      transition: all 0.2s;
+    }
+    [data-theme="dark"] .tt-thumb { left: 17px; background: var(--accent2); }
+
+    /* ── SCREENS ── */
+    .screen { display: none; width: 100%; }
+    .screen.show { display: flex; justify-content: center; align-items: center; min-height: 70vh; }
+
+    #s-loading { flex-direction: column; gap: 16px; text-align: center; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: var(--t3); font-size: 12px; font-family: 'JetBrains Mono', monospace; letter-spacing: .04em; }
+
+    #s-error, #s-success {
+      flex-direction: column; text-align: center;
+      max-width: 420px; margin: 0 auto;
+      padding: 44px 36px;
+      background: var(--bg1);
+      border-radius: 18px; gap: 12px;
+    }
+    #s-error { border: 1px solid rgba(248,113,113,0.15); }
+    #s-success { border: 1px solid rgba(52,211,153,0.15); }
+    .s-title { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em; }
+    .s-desc { color: var(--t2); font-size: 0.875rem; line-height: 1.7; max-width: 340px; }
+    .s-detail { margin-top: 8px; background: var(--redS); border: 1px solid rgba(248,113,113,0.15); border-radius: 8px; padding: 8px 12px; font-size: 0.7rem; color: var(--red); font-family: 'JetBrains Mono', monospace; word-break: break-all; }
+    .s-success-line { width: 48px; height: 2px; background: var(--green); border-radius: 2px; margin: 0 auto 4px; }
+
+    /* Form Wrapper */
+    #s-form { display: none; }
+    #s-form.show { display: block; width: 100%; max-width: 780px; }
+
+    /* ── BRAND ── */
+    .brand { text-align: center; margin-bottom: 36px; }
+    .brand-wordmark {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.45rem; font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--t1);
+    }
+    .brand-wordmark .brand-axxro { color: var(--accent2); }
+    .brand-sub { color: var(--t3); font-size: 0.7rem; margin-top: 5px; letter-spacing: 2px; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; }
+
+    /* Progress */
+    .progress-wrap {
+      display: flex; align-items: center; justify-content: center;
+      gap: 0; margin-bottom: 36px; overflow-x: auto; padding: 4px 0;
+    }
+    .p-item { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+    .p-dot {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: var(--t3);
+      font-family: 'JetBrains Mono', monospace;
+      transition: all .3s ease;
+      flex-shrink: 0;
+    }
+    .p-item.active .p-dot { border-color: var(--accent); color: var(--accent2); background: var(--accentS); }
+    .p-item.done .p-dot { border-color: var(--green); color: var(--green); background: var(--greenS); }
+    .p-label { font-size: 0.57rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--t3); white-space: nowrap; }
+    .p-item.active .p-label { color: var(--accent2); }
+    .p-item.done .p-label { color: var(--green); }
+    .p-line { width: 40px; height: 1px; background: var(--border); margin-bottom: 20px; flex-shrink: 0; transition: background .3s; }
+    .p-line.done { background: var(--green); opacity: .5; }
+
+    /* Card */
+    .card {
+      background: var(--bg1);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 36px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 32px var(--shadow);
+    }
+    .card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(124,106,247,.5), transparent);
+    }
+
+    /* Steps */
+    .step { display: none; }
+    .step.active { display: block; animation: fadeUp .28s ease; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+    .step-head { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .step-num { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; font-weight: 500; color: var(--accent2); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 6px; }
+    .step-title { font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 700; color: var(--t1); letter-spacing: -0.01em; }
+    .step-sub { font-size: 0.8rem; color: var(--t3); margin-top: 3px; }
+
+    .divider { height: 1px; background: var(--border); margin: 22px 0; }
+    .section-label {
+      font-size: 0.62rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .09em; color: var(--t3);
+      margin-bottom: 14px; margin-top: 22px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+    /* Form Fields */
+    .fg { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+    .fg label { font-size: 0.66rem; font-weight: 600; color: var(--t2); text-transform: uppercase; letter-spacing: .07em; }
+    .fg label .req { color: var(--accent2); margin-left: 2px; }
+    .fg input, .fg textarea, .fg select {
+      width: 100%; padding: 10px 13px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--t1);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, background 0.3s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .fg input:focus, .fg textarea:focus, .fg select:focus {
+      border-color: rgba(124,106,247,.5);
+      box-shadow: 0 0 0 3px rgba(124,106,247,.08);
+    }
+    .fg input:disabled { opacity: 0.4; cursor: not-allowed; background: var(--bg3); }
+    .fg textarea { height: 88px; resize: none; line-height: 1.6; }
+    .fg select option { background: var(--bg2); color: var(--t1); }
+    .fg .hint { font-size: 0.7rem; color: var(--t3); margin-top: 3px; }
+    .field-err { border-color: rgba(248,113,113,.5) !important; box-shadow: 0 0 0 3px var(--redS) !important; }
+
+    /* Read-only info fields */
+    .info-badge {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 11px 14px;
+    }
+    .info-badge .ib-label { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--t3); flex-shrink: 0; width: 80px; }
+    .info-badge .ib-val { font-size: 0.875rem; color: var(--t1); }
+
+    /* Service display */
+    .srv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 7px; margin-top: 10px; }
+    .srv-card { border: 1px solid var(--border); border-radius: 9px; padding: 11px 8px; text-align: center; opacity: 0.2; transition: all .2s; }
+    .srv-card.on { opacity: 1; border-color: rgba(124,106,247,.4); background: var(--accentS); }
+    .srv-card .sc-label { font-size: 0.65rem; font-weight: 600; color: var(--t2); }
+    .srv-card.on .sc-label { color: var(--accent2); }
+
+    /* Service blocks */
+    .srv-block { display: none; margin-bottom: 24px; }
+    .srv-block.show { display: block; animation: fadeUp .22s ease; }
+    .srv-badge {
+      display: inline-flex; align-items: center;
+      background: var(--accentS); border: 1px solid var(--accentG);
+      color: var(--accent2);
+      font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+      padding: 4px 12px; border-radius: 6px;
+      margin-bottom: 16px;
+    }
+    .srv-divider { height: 1px; background: var(--border); margin: 26px 0; }
+
+    /* Chips */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .chip {
+      padding: 5px 13px; border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg2); color: var(--t2);
+      font-size: 0.77rem; font-weight: 500;
+      cursor: pointer; transition: all .15s;
+      user-select: none;
+    }
+    .chip:hover { border-color: var(--b2); color: var(--t1); }
+    .chip.sel { border-color: rgba(124,106,247,.5); background: var(--accentS); color: var(--accent2); }
+
+    /* Access checkboxes */
+    .access-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 7px; }
+    .acc-item {
+      display: flex; align-items: center; gap: 9px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px;
+      cursor: pointer; transition: all .15s;
+    }
+    .acc-item:hover { border-color: var(--b2); }
+    .acc-item.sel { border-color: rgba(124,106,247,.4); background: var(--accentS); }
+    .acc-item input[type="checkbox"] { accent-color: var(--accent); flex-shrink: 0; width: 14px; height: 14px; }
+    .acc-item .acc-label { font-size: 0.79rem; color: var(--t2); }
+    .acc-item.sel .acc-label { color: var(--accent2); }
+    .acc-group-title { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--t3); margin-bottom: 8px; margin-top: 18px; }
+
+    /* ── CREDENTIAL FIELDS ── */
+    .cred-block {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 10px;
+      transition: border-color .2s;
+    }
+    .cred-block:hover { border-color: var(--b2); }
+    .cred-block.has-data { border-color: rgba(124,106,247,.3); background: var(--accentS); }
+    .cred-title {
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--t2); margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .cred-title .cred-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--border); flex-shrink: 0;
+      transition: background .2s;
+    }
+    .cred-block.has-data .cred-title .cred-dot { background: var(--accent2); }
+    .cred-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cred-grid .fg { margin-bottom: 0; }
+
+    .pwd-wrap { position: relative; }
+    .pwd-wrap input { padding-right: 40px; }
+    .pwd-toggle {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      color: var(--t3); font-size: 14px; padding: 2px 4px;
+      transition: color .15s;
+    }
+    .pwd-toggle:hover { color: var(--t1); }
+
+    .security-notice {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: rgba(52,211,153,0.06);
+      border: 1px solid rgba(52,211,153,0.2);
+      border-radius: 10px; padding: 12px 14px;
+      margin-bottom: 20px;
+    }
+    .security-notice .sn-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .security-notice .sn-text { font-size: 0.79rem; color: var(--t2); line-height: 1.6; }
+    .security-notice .sn-text strong { color: var(--green); }
+
+    /* Priority */
+    .priority-row { display: flex; gap: 7px; }
+    .prio-btn {
+      flex: 1; padding: 9px 8px; border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg2); color: var(--t2);
+      font-size: 0.79rem; font-weight: 600;
+      cursor: pointer; text-align: center; transition: all .15s;
+    }
+    .prio-btn:hover { border-color: var(--b2); color: var(--t1); }
+    .prio-btn.sel-normal { border-color: rgba(52,211,153,.4); background: var(--greenS); color: var(--green); }
+    .prio-btn.sel-high { border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.08); color: var(--amber); }
+    .prio-btn.sel-urgent { border-color: rgba(248,113,113,.4); background: var(--redS); color: var(--red); }
+
+    /* Notice */
+    .notice {
+      background: var(--accentS); border: 1px solid var(--accentG);
+      border-radius: 9px; padding: 12px 16px;
+      font-size: 0.8rem; color: var(--t2); line-height: 1.6;
+      margin-bottom: 18px;
+    }
+    .notice strong { color: var(--accent2); }
+
+    /* Checkbox rows */
+    .chk-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+      margin-bottom: 9px; cursor: pointer;
+      transition: border-color .15s;
+    }
+    .chk-row:hover { border-color: var(--b2); }
+    .chk-row input[type="checkbox"] {
+      width: 15px; height: 15px; accent-color: var(--accent);
+      flex-shrink: 0; margin-top: 1px; cursor: pointer;
+    }
+    .chk-row span { font-size: 0.83rem; color: var(--t2); line-height: 1.6; }
+
+    /* Navigation */
+    .nav-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 28px; padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-back {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--t2); padding: 10px 22px;
+      border-radius: 9px; font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      transition: all .2s;
+    }
+    .btn-back:hover { border-color: var(--b2); color: var(--t1); }
+    .btn-next {
+      background: var(--accent); border: none;
+      color: #fff; padding: 11px 30px;
+      border-radius: 9px; font-size: 0.83rem; font-weight: 700;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      margin-left: auto;
+      box-shadow: 0 4px 20px rgba(124,106,247,.3);
+      transition: all .2s;
+    }
+    .btn-next:hover { opacity: .88; transform: translateY(-1px); }
+    .btn-next:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+    .step-counter { font-size: 0.7rem; color: var(--t3); font-family: 'JetBrains Mono', monospace; }
+
+    /* Signature pad */
+    .sig-wrap { position: relative; }
+    canvas#sig-pad {
+      width: 100%; height: 120px; border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg2); cursor: crosshair;
+      display: block;
+    }
+    .sig-clear {
+      position: absolute; top: 8px; right: 10px;
+      background: var(--bg3); border: 1px solid var(--border);
+      color: var(--t3); font-size: 0.7rem; padding: 3px 9px;
+      border-radius: 6px; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    }
+    .sig-clear:hover { color: var(--t1); border-color: var(--b2); }
+
+    @media (max-width: 640px) {
+      body { padding: 20px 12px 60px; }
+      .card { padding: 22px 16px; }
+      .g2, .g3, .cred-grid { grid-template-columns: 1fr; }
+      .p-label { display: none; }
+      .access-grid { grid-template-columns: 1fr 1fr; }
+      .theme-toggle .tt-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Theme Toggle -->
+<div class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+  <span class="tt-icon" id="tt-icon">🌙</span>
+  <span class="tt-label" id="tt-label">Dark</span>
+  <div class="tt-track"><div class="tt-thumb"></div></div>
+</div>
+
+<!-- Loading -->
+<div class="screen show" id="s-loading">
+  <div>
+    <div class="spinner"></div>
+    <div class="loading-text" style="margin-top:14px;">Verifying session…</div>
+  </div>
+</div>
+
+<!-- Error -->
+<div class="screen" id="s-error">
+  <div class="s-title" id="err-title">Access Denied</div>
+  <div class="s-desc" id="err-desc">This link is invalid or has expired.</div>
+  <div class="s-detail" id="err-detail" style="display:none;"></div>
+</div>
+
+<!-- Success -->
+<div class="screen" id="s-success">
+  <div>
+    <div class="s-success-line"></div>
+    <div class="s-title" style="margin-top:16px;">Onboarding Complete</div>
+    <div class="s-desc" style="margin-top:10px;">Your information has been submitted. The Axxro team will reach out within 24 hours to kick off your project.</div>
+  </div>
+</div>
+
+<!-- Form -->
+<div class="screen" id="s-form">
+
+  <div class="brand">
+    <div class="brand-wordmark"><span class="brand-axxro">Axxro</span> Digital</div>
+    <div class="brand-sub">Client Onboarding Portal</div>
+  </div>
+
+  <!-- Progress — 4 steps -->
+  <div class="progress-wrap" id="progress-wrap">
+    <div class="p-item active" data-s="1"><div class="p-dot">1</div><div class="p-label">Details</div></div>
+    <div class="p-line" data-l="1"></div>
+    <div class="p-item" data-s="2"><div class="p-dot">2</div><div class="p-label">Services</div></div>
+    <div class="p-line" data-l="2"></div>
+    <div class="p-item" data-s="3"><div class="p-dot">3</div><div class="p-label">Assets & Access</div></div>
+    <div class="p-line" data-l="3"></div>
+    <div class="p-item" data-s="4"><div class="p-dot">4</div><div class="p-label">Confirm</div></div>
+  </div>
+
+  <div class="card">
+
+    <!-- ══ STEP 1: Details + Business (merged) ══ -->
+    <div class="step active" id="step-1">
+      <div class="step-head">
+        <div class="step-num">Step 01 of 04</div>
+        <div class="step-title">Your Details & Business</div>
+        <div class="step-sub">Verify your info and tell us about your business</div>
+      </div>
+
+      <!-- Pre-filled info -->
+      <div class="g2" style="gap:8px;margin-bottom:16px;">
+        <div class="info-badge"><span class="ib-label">Name</span><span class="ib-val" id="d-name">—</span></div>
+        <div class="info-badge"><span class="ib-label">Company</span><span class="ib-val" id="d-company">—</span></div>
+        <div class="info-badge"><span class="ib-label">Email</span><span class="ib-val" id="d-email">—</span></div>
+        <div class="info-badge"><span class="ib-label">WhatsApp</span><span class="ib-val" id="d-whatsapp">—</span></div>
+      </div>
+
+      <input type="hidden" name="client_name" id="h-name">
+      <input type="hidden" name="client_company" id="h-company">
+      <input type="hidden" name="client_email" id="h-email">
+      <input type="hidden" name="client_whatsapp" id="h-whatsapp">
+
+      <div class="section-label">Your Services</div>
+      <div class="srv-grid" id="srv-display-grid"></div>
+
+      <div style="margin-top:16px;" class="g2">
+        <div class="fg">
+          <label>Package / Plan</label>
+          <input type="text" name="package_type" id="d-package" placeholder="Basic, Pro, Enterprise…">
+        </div>
+        <div class="fg">
+          <label>Project Priority</label>
+          <div class="priority-row" id="priority-row">
+            <div class="prio-btn" onclick="setPriority('Normal',this)">Normal</div>
+            <div class="prio-btn" onclick="setPriority('High',this)">High</div>
+            <div class="prio-btn" onclick="setPriority('Urgent',this)">Urgent</div>
+          </div>
+          <input type="hidden" name="priority" id="h-priority" value="Normal">
+        </div>
+      </div>
+
+      <div class="fg" id="s1-comm_method" data-cfg="req_comm_method">
+        <label>Preferred Communication</label>
+        <div class="chip-group">
+          <div class="chip" onclick="toggleChip(this,'comm_method')">WhatsApp</div>
+          <div class="chip" onclick="toggleChip(this,'comm_method')">Email</div>
+          <div class="chip" onclick="toggleChip(this,'comm_method')">Zoom / Google Meet</div>
+          <div class="chip" onclick="toggleChip(this,'comm_method')">Slack</div>
+          <div class="chip" onclick="toggleChip(this,'comm_method')">Telegram</div>
+        </div>
+        <input type="hidden" name="comm_method" id="h-comm_method">
+      </div>
+
+      <div class="g2" id="s1-country_timezone">
+        <div class="fg" id="s1-country" data-cfg="req_country">
+          <label>Country</label>
+          <input type="text" name="client_country" placeholder="Pakistan, UAE, UK…">
+        </div>
+        <div class="fg" id="s1-timezone" data-cfg="req_timezone">
+          <label>Timezone</label>
+          <select name="client_timezone">
+            <option value="">Select…</option>
+            <option>PKT (UTC+5)</option>
+            <option>GST / UAE (UTC+4)</option>
+            <option>EST (UTC-5)</option>
+            <option>CST (UTC-6)</option>
+            <option>PST (UTC-8)</option>
+            <option>GMT / UK (UTC+0)</option>
+            <option>CET (UTC+1)</option>
+            <option>IST (UTC+5:30)</option>
+            <option>SGT (UTC+8)</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-label">Business Info</div>
+
+      <div class="g2">
+        <div class="fg">
+          <label>Industry / Niche <span class="req">*</span></label>
+          <input type="text" name="biz_industry" placeholder="Real Estate, E-commerce, Clinic…">
+        </div>
+        <div class="fg" id="s1-biz_website" data-cfg="req_biz_website">
+          <label>Business Website</label>
+          <input type="url" name="biz_website" placeholder="https://yourbusiness.com">
+        </div>
+      </div>
+
+      <div class="fg" id="s1-biz_socials" data-cfg="req_socials">
+        <label>Social Media Links</label>
+        <input type="text" name="biz_socials" placeholder="Instagram, Facebook, LinkedIn URLs…">
+      </div>
+
+      <div class="fg">
+        <label>Main Goal for This Project <span class="req">*</span></label>
+        <textarea name="core_goal" placeholder="What do you want to achieve? More leads, automated support, better website…"></textarea>
+      </div>
+
+      <div class="g2">
+        <div class="fg" id="s1-biz_audience" data-cfg="req_target_audience">
+          <label>Target Audience</label>
+          <input type="text" name="biz_audience" placeholder="Who are your customers?">
+        </div>
+        <div class="fg" id="s1-core_timeline" data-cfg="req_timeline">
+          <label>Expected Timeline</label>
+          <select name="core_timeline">
+            <option value="">Flexible</option>
+            <option>Rush (1–2 weeks)</option>
+            <option>Standard (3–4 weeks)</option>
+            <option>Extended (4–8 weeks)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fg" id="s1-biz_tools" data-cfg="req_current_tools">
+        <label>Current Tools / Software</label>
+        <input type="text" name="biz_tools" placeholder="GoHighLevel, HubSpot, WhatsApp Business, Shopify…">
+      </div>
+    </div>
+
+    <!-- ══ STEP 2: Service Details ══ -->
+    <div class="step" id="step-2">
+      <div class="step-head">
+        <div class="step-num">Step 02 of 04</div>
+        <div class="step-title">Service Details</div>
+        <div class="step-sub">Questions specific to your selected services only</div>
+      </div>
+
+      <!-- AI CHATBOT -->
+      <div class="srv-block" id="blk-chatbot">
+        <div class="srv-badge">AI Chatbot System</div>
+        <div class="fg">
+          <label>What should the chatbot do?</label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'bot_purpose')">Lead Generation</div>
+            <div class="chip" onclick="toggleChip(this,'bot_purpose')">Customer Support</div>
+            <div class="chip" onclick="toggleChip(this,'bot_purpose')">Appointment Booking</div>
+            <div class="chip" onclick="toggleChip(this,'bot_purpose')">Sales / Closing</div>
+            <div class="chip" onclick="toggleChip(this,'bot_purpose')">FAQs</div>
+            <div class="chip" onclick="toggleChip(this,'bot_purpose')">Follow-up</div>
+          </div>
+          <input type="hidden" name="bot_purpose" id="h-bot_purpose">
+        </div>
+        <div class="g2">
+          <div class="fg">
+            <label>Tone / Persona</label>
+            <select name="bot_tone">
+              <option value="">Select…</option>
+              <option>Professional & Formal</option>
+              <option>Friendly & Conversational</option>
+              <option>Luxury / Premium</option>
+              <option>Energetic / Sales-Focused</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Language(s)</label>
+            <input type="text" name="bot_languages" placeholder="English, Urdu, Arabic…">
+          </div>
+          <div class="fg">
+            <label>Human Handoff</label>
+            <select name="bot_handoff">
+              <option value="">Select…</option>
+              <option>Yes — transfer to live agent</option>
+              <option>Yes — send WhatsApp alert</option>
+              <option>No</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Preferred AI Model</label>
+            <select name="bot_model">
+              <option value="">No preference</option>
+              <option>Claude (Anthropic)</option>
+              <option>GPT-4 (OpenAI)</option>
+              <option>Gemini (Google)</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg">
+          <label>FAQs / Knowledge Base</label>
+          <textarea name="bot_faqs" placeholder="List common questions and answers…"></textarea>
+        </div>
+        <div class="fg">
+          <label>CRM Integration</label>
+          <input type="text" name="bot_crm" placeholder="GoHighLevel, HubSpot, Google Sheets…">
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- WEBSITE -->
+      <div class="srv-block" id="blk-website">
+        <div class="srv-badge">AI Automated Website</div>
+        <div class="g2">
+          <div class="fg">
+            <label>Number of Pages <span class="req">*</span></label>
+            <input type="number" name="web_pages" placeholder="e.g. 5">
+          </div>
+          <div class="fg">
+            <label>Required Pages</label>
+            <input type="text" name="web_required_pages" placeholder="Home, About, Services, Contact…">
+          </div>
+        </div>
+        <div class="fg">
+          <label>Features Needed</label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'web_features')">Booking System</div>
+            <div class="chip" onclick="toggleChip(this,'web_features')">Payment Gateway</div>
+            <div class="chip" onclick="toggleChip(this,'web_features')">Blog</div>
+            <div class="chip" onclick="toggleChip(this,'web_features')">Live Chat</div>
+            <div class="chip" onclick="toggleChip(this,'web_features')">CRM Integration</div>
+            <div class="chip" onclick="toggleChip(this,'web_features')">SEO</div>
+            <div class="chip" onclick="toggleChip(this,'web_features')">E-commerce</div>
+          </div>
+          <input type="hidden" name="web_features" id="h-web_features">
+        </div>
+        <div class="g2">
+          <div class="fg">
+            <label>Style Preference</label>
+            <select name="web_style">
+              <option value="">Select…</option>
+              <option>Modern & Minimal</option>
+              <option>Bold & Colorful</option>
+              <option>Corporate & Formal</option>
+              <option>Luxury / Premium</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Brand Colors</label>
+            <input type="text" name="web_colors" placeholder="Navy & Gold, White & Black…">
+          </div>
+        </div>
+        <div class="fg">
+          <label>Reference Websites</label>
+          <input type="text" name="web_references" placeholder="Sites you like or want to resemble…">
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- APP DEV -->
+      <div class="srv-block" id="blk-app">
+        <div class="srv-badge">App Development</div>
+        <div class="fg">
+          <label>Platform <span class="req">*</span></label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'app_platform')">iOS</div>
+            <div class="chip" onclick="toggleChip(this,'app_platform')">Android</div>
+            <div class="chip" onclick="toggleChip(this,'app_platform')">Web App</div>
+            <div class="chip" onclick="toggleChip(this,'app_platform')">Cross-platform</div>
+          </div>
+          <input type="hidden" name="app_platform" id="h-app_platform">
+        </div>
+        <div class="fg">
+          <label>App Description <span class="req">*</span></label>
+          <textarea name="app_description" placeholder="What does the app do? Who uses it?"></textarea>
+        </div>
+        <div class="fg">
+          <label>Core Features / Modules</label>
+          <textarea name="app_features" placeholder="List the main screens / features needed…" style="height:72px;"></textarea>
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- LEAD CAPTURE -->
+      <div class="srv-block" id="blk-leadcapture">
+        <div class="srv-badge">Lead Capture System</div>
+        <div class="fg">
+          <label>Lead Sources <span class="req">*</span></label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'lead_sources')">Meta Ads</div>
+            <div class="chip" onclick="toggleChip(this,'lead_sources')">Google Ads</div>
+            <div class="chip" onclick="toggleChip(this,'lead_sources')">Website Form</div>
+            <div class="chip" onclick="toggleChip(this,'lead_sources')">WhatsApp</div>
+            <div class="chip" onclick="toggleChip(this,'lead_sources')">Instagram DM</div>
+            <div class="chip" onclick="toggleChip(this,'lead_sources')">Organic</div>
+          </div>
+          <input type="hidden" name="lead_sources" id="h-lead_sources">
+        </div>
+        <div class="fg">
+          <label>Questions to Ask Leads</label>
+          <textarea name="lead_questions" placeholder="What info do you need from a new lead?" style="height:72px;"></textarea>
+        </div>
+        <div class="g2">
+          <div class="fg">
+            <label>CRM Destination</label>
+            <input type="text" name="lead_crm" placeholder="GoHighLevel, HubSpot…">
+          </div>
+          <div class="fg">
+            <label>Notification Method</label>
+            <div class="chip-group">
+              <div class="chip" onclick="toggleChip(this,'lead_notify')">WhatsApp</div>
+              <div class="chip" onclick="toggleChip(this,'lead_notify')">Email</div>
+              <div class="chip" onclick="toggleChip(this,'lead_notify')">Slack</div>
+            </div>
+            <input type="hidden" name="lead_notify" id="h-lead_notify">
+          </div>
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- BOOKING -->
+      <div class="srv-block" id="blk-booking">
+        <div class="srv-badge">Appointment Booking System</div>
+        <div class="fg">
+          <label>Booking Flow <span class="req">*</span></label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'book_flow')">Client selects date/time</div>
+            <div class="chip" onclick="toggleChip(this,'book_flow')">Agent confirms manually</div>
+            <div class="chip" onclick="toggleChip(this,'book_flow')">Fully automated</div>
+            <div class="chip" onclick="toggleChip(this,'book_flow')">Via WhatsApp</div>
+          </div>
+          <input type="hidden" name="book_flow" id="h-book_flow">
+        </div>
+        <div class="g2">
+          <div class="fg">
+            <label>Available Slots</label>
+            <input type="text" name="book_slots" placeholder="Mon–Fri 9AM–5PM, 30-min slots…">
+          </div>
+          <div class="fg">
+            <label>Calendar System</label>
+            <select name="book_calendar">
+              <option value="">Select…</option>
+              <option>Google Calendar</option>
+              <option>Calendly</option>
+              <option>Cal.com</option>
+              <option>Custom</option>
+            </select>
+          </div>
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- SALES AGENT -->
+      <div class="srv-block" id="blk-salesagent">
+        <div class="srv-badge">AI Sales Agent</div>
+        <div class="fg">
+          <label>Products / Services to Sell <span class="req">*</span></label>
+          <textarea name="sales_products" placeholder="List your products/services with brief descriptions and pricing…"></textarea>
+        </div>
+        <div class="g2">
+          <div class="fg">
+            <label>Closing Style</label>
+            <select name="sales_closing">
+              <option value="">Select…</option>
+              <option>Soft — consultative</option>
+              <option>Direct — confident CTA</option>
+              <option>Urgency-based</option>
+              <option>Value-led — ROI focused</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Escalation Logic</label>
+            <input type="text" name="sales_escalation" placeholder="When to hand off to a human…">
+          </div>
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- FOLLOW-UP -->
+      <div class="srv-block" id="blk-followup">
+        <div class="srv-badge">AI Follow-up System</div>
+        <div class="g2">
+          <div class="fg">
+            <label>Follow-up Timing</label>
+            <input type="text" name="followup_timing" placeholder="Day 1, Day 3, Day 7…">
+          </div>
+          <div class="fg">
+            <label>Channels</label>
+            <div class="chip-group">
+              <div class="chip" onclick="toggleChip(this,'followup_channels')">WhatsApp</div>
+              <div class="chip" onclick="toggleChip(this,'followup_channels')">Email</div>
+              <div class="chip" onclick="toggleChip(this,'followup_channels')">SMS</div>
+            </div>
+            <input type="hidden" name="followup_channels" id="h-followup_channels">
+          </div>
+        </div>
+        <div class="fg">
+          <label>Sequence Goals</label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'followup_goals')">Re-engage cold leads</div>
+            <div class="chip" onclick="toggleChip(this,'followup_goals')">Appointment reminder</div>
+            <div class="chip" onclick="toggleChip(this,'followup_goals')">Post-sale upsell</div>
+            <div class="chip" onclick="toggleChip(this,'followup_goals')">Review request</div>
+          </div>
+          <input type="hidden" name="followup_goals" id="h-followup_goals">
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- AUTOMATION -->
+      <div class="srv-block" id="blk-automation">
+        <div class="srv-badge">AI Workflow Automation</div>
+        <div class="fg">
+          <label>Current Workflow <span class="req">*</span></label>
+          <textarea name="auto_current" placeholder="Describe your current process step by step…"></textarea>
+        </div>
+        <div class="fg">
+          <label>What to Automate</label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'auto_tasks')">Lead follow-up</div>
+            <div class="chip" onclick="toggleChip(this,'auto_tasks')">Data sync</div>
+            <div class="chip" onclick="toggleChip(this,'auto_tasks')">Notifications</div>
+            <div class="chip" onclick="toggleChip(this,'auto_tasks')">Invoice generation</div>
+            <div class="chip" onclick="toggleChip(this,'auto_tasks')">Report generation</div>
+            <div class="chip" onclick="toggleChip(this,'auto_tasks')">Onboarding flows</div>
+          </div>
+          <input type="hidden" name="auto_tasks" id="h-auto_tasks">
+        </div>
+        <div class="g2">
+          <div class="fg">
+            <label>Tools / APIs You Use</label>
+            <input type="text" name="auto_apis" placeholder="n8n, Zapier, Make, Google Sheets…">
+          </div>
+          <div class="fg">
+            <label>Approval / Human Review?</label>
+            <select name="auto_approval">
+              <option value="">Select…</option>
+              <option>Yes — specific steps need approval</option>
+              <option>No — fully automated</option>
+            </select>
+          </div>
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- CRM -->
+      <div class="srv-block" id="blk-crm">
+        <div class="srv-badge">CRM & Funnel Systems</div>
+        <div class="g2">
+          <div class="fg">
+            <label>Pipeline Stages <span class="req">*</span></label>
+            <input type="text" name="crm_stages" placeholder="Lead → Contacted → Proposal → Won / Lost">
+          </div>
+          <div class="fg">
+            <label>CRM Platform</label>
+            <select name="crm_platform">
+              <option value="">Select or leave for recommendation</option>
+              <option>GoHighLevel</option>
+              <option>HubSpot</option>
+              <option>Zoho CRM</option>
+              <option>Custom Build</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg">
+          <label>Automations Needed</label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'crm_automations')">Auto follow-up sequences</div>
+            <div class="chip" onclick="toggleChip(this,'crm_automations')">Lead scoring</div>
+            <div class="chip" onclick="toggleChip(this,'crm_automations')">Pipeline stage automation</div>
+            <div class="chip" onclick="toggleChip(this,'crm_automations')">Reporting dashboard</div>
+          </div>
+          <input type="hidden" name="crm_automations" id="h-crm_automations">
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- MARKETING -->
+      <div class="srv-block" id="blk-marketing">
+        <div class="srv-badge">AI Marketing & Content</div>
+        <div class="fg">
+          <label>Platforms <span class="req">*</span></label>
+          <div class="chip-group">
+            <div class="chip" onclick="toggleChip(this,'mktg_platforms')">Instagram</div>
+            <div class="chip" onclick="toggleChip(this,'mktg_platforms')">Facebook</div>
+            <div class="chip" onclick="toggleChip(this,'mktg_platforms')">LinkedIn</div>
+            <div class="chip" onclick="toggleChip(this,'mktg_platforms')">TikTok</div>
+            <div class="chip" onclick="toggleChip(this,'mktg_platforms')">YouTube</div>
+            <div class="chip" onclick="toggleChip(this,'mktg_platforms')">Google Ads</div>
+            <div class="chip" onclick="toggleChip(this,'mktg_platforms')">Email Marketing</div>
+          </div>
+          <input type="hidden" name="mktg_platforms" id="h-mktg_platforms">
+        </div>
+        <div class="g2">
+          <div class="fg">
+            <label>Brand Voice</label>
+            <select name="mktg_voice">
+              <option value="">Select…</option>
+              <option>Professional & Authoritative</option>
+              <option>Friendly & Relatable</option>
+              <option>Luxury / Aspirational</option>
+              <option>Bold & Edgy</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Posting Frequency</label>
+            <select name="mktg_frequency">
+              <option value="">Select…</option>
+              <option>Daily</option>
+              <option>3–4x per week</option>
+              <option>Weekly</option>
+              <option>Campaign-based</option>
+            </select>
+          </div>
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- SEO -->
+      <div class="srv-block" id="blk-seo">
+        <div class="srv-badge">SEO</div>
+        <div class="g2">
+          <div class="fg">
+            <label>Website URL <span class="req">*</span></label>
+            <input type="url" name="seo_url" placeholder="https://yourbusiness.com">
+          </div>
+          <div class="fg">
+            <label>Target Location</label>
+            <input type="text" name="seo_location" placeholder="Pakistan, Dubai, UK, USA…">
+          </div>
+        </div>
+        <div class="fg">
+          <label>Keywords / Services to Rank For</label>
+          <textarea name="seo_keywords" placeholder="AI chatbot Lahore, web design Pakistan…" style="height:72px;"></textarea>
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <!-- BRANDING -->
+      <div class="srv-block" id="blk-branding">
+        <div class="srv-badge">Branding</div>
+        <div class="g2">
+          <div class="fg">
+            <label>Industry / Niche <span class="req">*</span></label>
+            <input type="text" name="brand_industry" placeholder="Tech, F&B, Real Estate…">
+          </div>
+          <div class="fg">
+            <label>Brand Vibe</label>
+            <select name="brand_vibe">
+              <option value="">Select…</option>
+              <option>Modern & Minimal</option>
+              <option>Bold & Loud</option>
+              <option>Luxury & Premium</option>
+              <option>Playful & Creative</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Preferred Colors</label>
+            <input type="text" name="brand_colors_pref" placeholder="Blue & white, black & gold…">
+          </div>
+          <div class="fg">
+            <label>Logo Style</label>
+            <select name="brand_logo_style">
+              <option value="">Select…</option>
+              <option>Wordmark (text only)</option>
+              <option>Icon + Text</option>
+              <option>Monogram / Lettermark</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg">
+          <label>Branding References</label>
+          <textarea name="brand_references" placeholder="Brand names or links to logos/websites you love…" style="height:68px;"></textarea>
+        </div>
+        <div class="srv-divider"></div>
+      </div>
+
+      <div id="step2-empty" style="display:none; text-align:center; padding:32px; color:var(--t3); font-size:0.85rem;">No services selected for this step.</div>
+    </div>
+
+    <!-- ══ STEP 3: Assets & Access + Credentials ══ -->
+    <div class="step" id="step-3">
+      <!-- Content injected by buildAssetsAccessStep() -->
+    </div>
+
+    <!-- ══ STEP 4: Confirm & Sign ══ -->
+    <div class="step" id="step-4">
+      <div class="step-head">
+        <div class="step-num">Step 04 of 04</div>
+        <div class="step-title">Final Confirmation</div>
+        <div class="step-sub">Review and sign to submit your onboarding</div>
+      </div>
+
+      <label class="chk-row">
+        <input type="checkbox" id="chk1">
+        <span>I confirm that all information I have provided is accurate and complete. Any shared folder links are accessible to the Axxro Digital team.</span>
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="chk2">
+        <span>I understand that project timelines may be adjusted if required access, assets, or credentials are delayed or incomplete.</span>
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="chk3">
+        <span>I give Axxro Digital permission to use the provided information, assets, and credentials solely for delivering my project.</span>
+      </label>
+
+      <div class="section-label" style="margin-top:22px;">Signature</div>
+      <div class="sig-wrap">
+        <canvas id="sig-pad" width="720" height="120"></canvas>
+        <button class="sig-clear" onclick="clearSig()">Clear</button>
+      </div>
+      <span style="font-size:0.7rem;color:var(--t3);margin-top:6px;display:block;">Draw your signature above using mouse or touch.</span>
+      <input type="hidden" name="signature" id="h-signature">
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-bar">
+      <span class="step-counter" id="step-counter">Step 1 of 4</span>
+      <button class="btn-back" id="btn-back" style="display:none;" onclick="goBack()">Back</button>
+      <button class="btn-next" id="btn-next" onclick="goNext()">Next</button>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /s-form -->
+
+<script>
+  const SUPABASE_URL = "https://nxkwwylmwiicnmnoclzy.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_69jyq5wOtAfSFYAXd9mW1A_66R5XB5Z";
+
+  const TOTAL_STEPS = 4;
+  let currentStep = 1;
+  let sb, sessionId, services = [], formConfig = {};
+
+  // FIX P5: Warn client if they try to leave mid-form
+  window.addEventListener('beforeunload', e => {
+    if (currentStep > 1) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // ── THEME ─────────────────────────────────────────────────────────────────
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('tt-icon').textContent = isDark ? '☀️' : '🌙';
+    document.getElementById('tt-label').textContent = isDark ? 'Light' : 'Dark';
+    localStorage.setItem('axxro_theme', isDark ? 'light' : 'dark');
+  }
+  // Load saved theme
+  const savedTheme = localStorage.getItem('axxro_theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('tt-icon').textContent = savedTheme === 'light' ? '☀️' : '🌙';
+    document.getElementById('tt-label').textContent = savedTheme === 'light' ? 'Light' : 'Dark';
+  });
+
+  // ── ALL SERVICES ─────────────────────────────────────────────────────────
+  const ALL_SERVICES = [
+    { id: 'chatbot',     label: 'AI Chatbot' },
+    { id: 'website',     label: 'Website' },
+    { id: 'app',         label: 'App Dev' },
+    { id: 'leadcapture', label: 'Lead Capture' },
+    { id: 'booking',     label: 'Booking' },
+    { id: 'salesagent',  label: 'Sales Agent' },
+    { id: 'followup',    label: 'Follow-up' },
+    { id: 'automation',  label: 'Automation' },
+    { id: 'crm',         label: 'CRM' },
+    { id: 'marketing',   label: 'Marketing' },
+    { id: 'seo',         label: 'SEO' },
+    { id: 'branding',    label: 'Branding' },
+  ];
+
+  // ── FORM CONFIG ──────────────────────────────────────────────────────────
+  function applyFormConfig(cfg) {
+    formConfig = cfg;
+    // FIX P2: Apply form_config toggles to Step 1 optional fields
+    document.querySelectorAll('#step-1 [data-cfg]').forEach(el => {
+      const key = el.getAttribute('data-cfg');
+      el.style.display = cfg[key] === false ? 'none' : '';
+    });
+    // Hide g2 country/timezone wrapper if both children are hidden
+    const countryEl   = document.getElementById('s1-country');
+    const timezoneEl  = document.getElementById('s1-timezone');
+    const wrapperEl   = document.getElementById('s1-country_timezone');
+    if (wrapperEl && countryEl && timezoneEl) {
+      const bothHidden = cfg['req_country'] === false && cfg['req_timezone'] === false;
+      wrapperEl.style.display = bothHidden ? 'none' : '';
+    }
+    buildAssetsAccessStep(cfg);
+  }
+
+  // ── Build Step 3 — Assets + Access + Credentials (merged) ────────────────
+  function buildAssetsAccessStep(cfg) {
+    const step3 = document.getElementById('step-3');
+    if (!step3) return;
+
+    // ── ASSET FIELDS ──
+    const ASSET_FIELDS = [
+      { id: 'assets_folder_link', label: 'Assets Folder Link', required: true,  type: 'url',      name: 'assets_link',     placeholder: 'https://drive.google.com/drive/folders/…', hint: 'Create one folder and put all your files inside it.' },
+      { id: 'assets_logo',        label: 'Logo Files',         required: false, type: 'url',      name: 'assets_logo',     placeholder: 'Link to logo files (PNG, SVG, AI…)' },
+      { id: 'assets_brand_guidelines', label: 'Brand Kit / Guidelines', required: false, type: 'url',      name: 'assets_brand_guidelines', placeholder: 'Brand guidelines doc link' },
+      { id: 'assets_brand_colors',    label: 'Brand Colors',           required: false, type: 'text',     name: 'assets_brand_colors',     placeholder: 'Hex codes or Pantone e.g. #FF5733' },
+      { id: 'assets_brand_fonts',     label: 'Brand Fonts',            required: false, type: 'text',     name: 'assets_brand_fonts',      placeholder: 'Font names e.g. Montserrat, Lato' },
+      { id: 'assets_product_images',  label: 'Product Images',         required: false, type: 'url',      name: 'assets_product_images',   placeholder: 'Google Drive or Dropbox link' },
+      { id: 'assets_team_photos',     label: 'Team Photos',            required: false, type: 'url',      name: 'assets_team_photos',      placeholder: 'Google Drive or Dropbox link' },
+      { id: 'assets_website_copy',    label: 'Website Copy / Content', required: false, type: 'url',      name: 'assets_website_copy',     placeholder: 'Google Doc or file link' },
+      { id: 'assets_video_link',      label: 'Video / Media Assets',   required: false, type: 'url',      name: 'assets_video_link',       placeholder: 'YouTube, Vimeo, or Drive link' },
+      { id: 'assets_contents',        label: 'Other Content / Assets', required: false, type: 'url',      name: 'assets_contents',         placeholder: 'Any other content links' },
+      { id: 'assets_extra_notes',     label: 'Assets Notes',           required: false, type: 'textarea', name: 'brand_notes',             placeholder: "Things we must know about your brand style, do's and don'ts…" },
+    ];
+
+    let assetFields = ASSET_FIELDS.filter(f => cfg[f.id] !== false);
+    let assetsHtml = '';
+    if (assetFields.length > 0) {
+      assetsHtml = `<div class="section-label" style="margin-top:0;">Brand Assets</div>`;
+      assetFields.forEach(f => {
+        assetsHtml += `<div class="fg">
+          <label>${f.label}${f.required ? '<span class="req"> *</span>' : ''}</label>
+          ${f.type === 'textarea'
+            ? `<textarea name="${f.name}" placeholder="${f.placeholder}"></textarea>`
+            : `<input type="${f.type}" name="${f.name}" placeholder="${f.placeholder}">`}
+          ${f.hint ? `<span class="hint">${f.hint}</span>` : ''}
+        </div>`;
+      });
+    }
+
+    // ── ACCESS CHECKBOXES ──
+    const ACCESS_GROUPS = [
+      { group: 'Google', fields: [
+        { id: 'acc_gmail',            value: 'Gmail / Google Account' },
+        { id: 'acc_google_ads',       value: 'Google Ads' },
+        { id: 'acc_google_analytics', value: 'Google Analytics' },
+        { id: 'acc_google_search',    value: 'Google Search Console' },
+        { id: 'acc_google_business',  value: 'Google Business Profile' },
+        { id: 'acc_google_drive',     value: 'Google Drive / Sheets' },
+      ]},
+      { group: 'Social Media', fields: [
+        { id: 'acc_facebook',    value: 'Facebook Page' },
+        { id: 'acc_fb_ads',      value: 'Facebook Ads Manager' },
+        { id: 'acc_fb_business', value: 'Meta Business Suite' },
+        { id: 'acc_instagram',   value: 'Instagram Account' },
+        { id: 'acc_tiktok',      value: 'TikTok Account' },
+        { id: 'acc_linkedin',    value: 'LinkedIn Page' },
+        { id: 'acc_youtube',     value: 'YouTube Channel' },
+        { id: 'acc_twitter',     value: 'Twitter / X Account' },
+      ]},
+      { group: 'Website & Hosting', fields: [
+        { id: 'acc_wordpress',   value: 'WordPress / Website Admin' },
+        { id: 'acc_domain',      value: 'Domain / DNS Access' },
+        { id: 'acc_hosting',     value: 'Web Hosting Panel' },
+        { id: 'acc_shopify',     value: 'Shopify Store' },
+      ]},
+      { group: 'CRM & Tools', fields: [
+        { id: 'acc_ghl',         value: 'GoHighLevel (GHL)' },
+        { id: 'acc_hubspot',     value: 'HubSpot' },
+        { id: 'acc_zoho',        value: 'Zoho CRM' },
+        { id: 'acc_notion',      value: 'Notion Workspace' },
+        { id: 'acc_zapier',      value: 'Zapier / Make' },
+      ]},
+      { group: 'Development', fields: [
+        { id: 'acc_github',      value: 'GitHub' },
+        { id: 'acc_vercel',      value: 'Vercel / Railway' },
+        { id: 'acc_firebase',    value: 'Firebase' },
+        { id: 'acc_supabase',    value: 'Supabase' },
+        { id: 'acc_vps',         value: 'VPS / Server' },
+        { id: 'acc_cloudflare',  value: 'Cloudflare' },
+      ]},
+      { group: 'AI Platforms', fields: [
+        { id: 'acc_openai',      value: 'OpenAI' },
+        { id: 'acc_claude',      value: 'Claude / Anthropic' },
+        { id: 'acc_openrouter',  value: 'OpenRouter' },
+      ]},
+      { group: 'Automation', fields: [
+        { id: 'acc_n8n',         value: 'n8n' },
+        { id: 'acc_make',        value: 'Make (Integromat)' },
+      ]},
+      { group: 'Payments', fields: [
+        { id: 'acc_stripe',      value: 'Stripe' },
+        { id: 'acc_paypal',      value: 'PayPal' },
+      ]},
+    ];
+
+    let accessHtml = '';
+    let hasAny = false;
+    ACCESS_GROUPS.forEach(grp => {
+      const enabledFields = grp.fields.filter(f => cfg[f.id] !== false);
+      if (enabledFields.length === 0) return;
+      hasAny = true;
+      accessHtml += `<div class="acc-group-title">${grp.group}</div><div class="access-grid">`;
+      enabledFields.forEach(f => {
+        accessHtml += `<label class="acc-item"><input type="checkbox" name="acc" value="${f.value}"><span class="acc-label">${f.value}</span></label>`;
+      });
+      accessHtml += `</div>`;
+    });
+    accessHtml += `<input type="hidden" name="access_platforms" id="h-access_platforms">`;
+    if (cfg['acc_access_notes'] !== false) {
+      accessHtml += `<div class="fg" style="margin-top:14px;"><label>Access Notes</label><textarea name="access_notes" placeholder="Any notes about 2FA, login instructions, or access method…"></textarea></div>`;
+    }
+
+    // ── CREDENTIAL FIELDS ──
+    const CRED_PLATFORMS = [
+      { id: 'acc_gmail',       label: 'Gmail / Google Account',  user: 'email@gmail.com', pwd: 'App password or password' },
+      { id: 'acc_wordpress',   label: 'WordPress Admin',          user: 'Admin username',  pwd: 'Admin password' },
+      { id: 'acc_shopify',     label: 'Shopify',                  user: 'Email / Username', pwd: 'Password' },
+      { id: 'acc_ghl',         label: 'GoHighLevel (GHL)',        user: 'Email / Username', pwd: 'Password' },
+      { id: 'acc_facebook',    label: 'Facebook / Meta',          user: 'Email / Username', pwd: 'Password' },
+      { id: 'acc_instagram',   label: 'Instagram',                user: 'Username / Email', pwd: 'Password' },
+      { id: 'acc_tiktok',      label: 'TikTok',                   user: 'Username / Email', pwd: 'Password' },
+      { id: 'acc_linkedin',    label: 'LinkedIn',                 user: 'Email',            pwd: 'Password' },
+      { id: 'acc_youtube',     label: 'YouTube / Google',         user: 'Email',            pwd: 'Password' },
+      { id: 'acc_domain',      label: 'Domain Registrar',         user: 'Username / Email', pwd: 'Password' },
+      { id: 'acc_hosting',     label: 'Web Hosting Panel',        user: 'cPanel / Username', pwd: 'Password' },
+      { id: 'acc_github',      label: 'GitHub',                   user: 'Username / Email', pwd: 'Personal Access Token or Password' },
+      { id: 'acc_openai',      label: 'OpenAI',                   user: 'Email',            pwd: 'API Key' },
+      { id: 'acc_claude',      label: 'Claude / Anthropic',       user: 'Email',            pwd: 'API Key' },
+      { id: 'acc_openrouter',  label: 'OpenRouter',               user: 'Email',            pwd: 'API Key' },
+      { id: 'acc_n8n',         label: 'n8n',                      user: 'Email / URL',      pwd: 'Password' },
+      { id: 'acc_make',        label: 'Make (Integromat)',        user: 'Email',            pwd: 'Password' },
+      { id: 'acc_stripe',      label: 'Stripe',                   user: 'Email',            pwd: 'API Key / Password' },
+      { id: 'acc_hubspot',     label: 'HubSpot',                  user: 'Email',            pwd: 'Password / API Key' },
+      { id: 'acc_firebase',    label: 'Firebase',                 user: 'Email',            pwd: 'Password' },
+      { id: 'acc_supabase',    label: 'Supabase',                 user: 'Email',            pwd: 'Password / Anon Key' },
+      { id: 'acc_cloudflare',  label: 'Cloudflare',               user: 'Email',            pwd: 'Password / API Token' },
+      { id: 'acc_vps',         label: 'VPS / Server',             user: 'SSH User / IP',    pwd: 'SSH Password or Key Path' },
+    ];
+
+    const enabledCreds = CRED_PLATFORMS.filter(p => cfg[p.id] !== false);
+    let credHtml = '';
+    if (enabledCreds.length > 0) {
+      enabledCreds.forEach(p => {
+        credHtml += `
+        <div class="cred-block" id="cred-${p.id}" data-cred="${p.id}">
+          <div class="cred-title"><span class="cred-dot"></span>${p.label}</div>
+          <div class="cred-grid">
+            <div class="fg">
+              <label>Username / Email</label>
+              <input type="text" autocomplete="off" name="cred_${p.id}_user" placeholder="${p.user}" oninput="updateCredBlock('${p.id}')">
+            </div>
+            <div class="fg">
+              <label>Password / Key</label>
+              <div class="pwd-wrap">
+                <input type="password" autocomplete="new-password" name="cred_${p.id}_pwd" placeholder="${p.pwd}" oninput="updateCredBlock('${p.id}')">
+                <button type="button" class="pwd-toggle" onclick="togglePwd(this)" tabindex="-1">👁</button>
+              </div>
+            </div>
+          </div>
+          <div class="fg" style="margin-bottom:0;margin-top:8px;">
+            <label>2FA / Special Notes (optional)</label>
+            <input type="text" name="cred_${p.id}_notes" placeholder="e.g. 2FA is off / backup code is XXXXX / admin invite sent…">
+          </div>
+        </div>`;
+      });
+    }
+
+    const hasCredSection = enabledCreds.length > 0;
+
+    step3.innerHTML = `
+      <div class="step-head">
+        <div class="step-num">Step 03 of 04</div>
+        <div class="step-title">Assets, Access & Credentials</div>
+        <div class="step-sub">Share your files, platform access, and credentials</div>
+      </div>
+
+      ${assetFields.length > 0 ? `<div class="section-label" style="margin-top:0;">Brand Assets</div>${assetFields.map(f => `<div class="fg">
+          <label>${f.label}${f.required ? '<span class="req"> *</span>' : ''}</label>
+          ${f.type === 'textarea'
+            ? `<textarea name="${f.name}" placeholder="${f.placeholder}"></textarea>`
+            : `<input type="${f.type}" name="${f.name}" placeholder="${f.placeholder}">`}
+          ${f.hint ? `<span class="hint">${f.hint}</span>` : ''}
+        </div>`).join('')}` : ''}
+
+      ${hasAny ? `
+        <div class="section-label" style="margin-top:22px;">Access Platforms</div>
+        <div class="notice">Check all platforms you will provide access to. Then fill in credentials below — stored securely in your private session.</div>
+        ${accessHtml}
+      ` : ''}
+
+      ${hasCredSection ? `
+        <div class="section-label" style="margin-top:28px;">Credentials</div>
+        <div class="security-notice">
+          <span class="sn-icon">🔒</span>
+          <span class="sn-text"><strong>Your credentials are safe.</strong> This form is submitted directly to a private Supabase session — only accessible by your assigned Axxro team member. Only fill credentials for platforms you've checked above. Leave others blank.</span>
+        </div>
+        ${credHtml}
+        <input type="hidden" name="credentials_submitted" value="true">
+      ` : ''}
+    `;
+
+    // Re-bind access checkbox listeners
+    step3.querySelectorAll('.acc-item input').forEach(cb => {
+      cb.addEventListener('change', () => {
+        cb.closest('.acc-item').classList.toggle('sel', cb.checked);
+        collectAccess();
+      });
+    });
+  }
+
+  function updateCredBlock(id) {
+    const block = document.getElementById('cred-' + id);
+    if (!block) return;
+    const user = block.querySelector(`[name="cred_${id}_user"]`)?.value || '';
+    const pwd  = block.querySelector(`[name="cred_${id}_pwd"]`)?.value || '';
+    block.classList.toggle('has-data', user.trim() !== '' || pwd.trim() !== '');
+  }
+
+  function togglePwd(btn) {
+    const input = btn.previousElementSibling;
+    if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+    else { input.type = 'password'; btn.textContent = '👁'; }
+  }
+
+  // ── Signature Pad ─────────────────────────────────────────────────────────
+  let sigCanvas, sigCtx, sigDrawing = false, sigHasData = false;
+  function initSigPad() {
+    sigCanvas = document.getElementById('sig-pad');
+    if (!sigCanvas) return;
+    sigCtx = sigCanvas.getContext('2d');
+    sigCtx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--t1').trim() || '#f0f0f5';
+    sigCtx.lineWidth = 2; sigCtx.lineCap = 'round'; sigCtx.lineJoin = 'round';
+    const getPos = e => {
+      const r = sigCanvas.getBoundingClientRect();
+      const src = e.touches ? e.touches[0] : e;
+      return { x: (src.clientX - r.left) * (sigCanvas.width / r.width), y: (src.clientY - r.top) * (sigCanvas.height / r.height) };
+    };
+    sigCanvas.addEventListener('mousedown',  e => { sigDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+    sigCanvas.addEventListener('mousemove',  e => { if (!sigDrawing) return; const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); sigHasData = true; });
+    sigCanvas.addEventListener('mouseup',    () => { sigDrawing = false; });
+    sigCanvas.addEventListener('touchstart', e => { e.preventDefault(); sigDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+    sigCanvas.addEventListener('touchmove',  e => { e.preventDefault(); if (!sigDrawing) return; const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); sigHasData = true; });
+    sigCanvas.addEventListener('touchend',   () => { sigDrawing = false; });
+  }
+  function clearSig() { if (sigCtx) { sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); sigHasData = false; } }
+
+  // ── INIT ─────────────────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    } catch(e) {
+      return showError('Setup Error', 'Supabase failed to initialize.', e.message);
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    sessionId = params.get('session');
+
+    if (!sessionId) {
+      return showError('No Session', 'This link is missing a session ID. Please use the exact link provided by the Axxro team.');
+    }
+
+    try {
+      const { data, error } = await sb
+        .from('onboarding_sessions')
+        .select('*')
+        .eq('id', sessionId)
+        .single();
+
+      if (error) return showError('Load Failed', 'Could not load your session. Please try again.', error.message);
+      if (!data)  return showError('Not Found', 'This session does not exist. Contact the Axxro team for a new link.');
+      if (data.status === 'completed') return showError('Already Submitted', 'You have already completed this form. Contact us if you need changes.');
+      if (data.status === 'expired')   return showError('Link Expired', 'This onboarding link has expired. Please contact the Axxro team for a new link.');
+
+      // Mark session as opened (fire-and-forget — only updates if status is 'pending')
+      sb.rpc('mark_session_opened', { session_id: sessionId }).catch(() => {});
+
+      document.getElementById('d-name').textContent     = data.client_name    || '—';
+      document.getElementById('d-company').textContent  = data.company_name   || '—';
+      document.getElementById('d-email').textContent    = data.client_email   || '—';
+      document.getElementById('d-whatsapp').textContent = data.client_whatsapp|| '—';
+      document.getElementById('h-name').value    = data.client_name    || '';
+      document.getElementById('h-company').value = data.company_name   || '';
+      document.getElementById('h-email').value   = data.client_email   || '';
+      document.getElementById('h-whatsapp').value= data.client_whatsapp|| '';
+
+      services = data.services || [];
+      buildServiceDisplay();
+
+      if (data.package_type) {
+        const pkgEl = document.querySelector('[name="package_type"]');
+        if (pkgEl) pkgEl.value = data.package_type;
+      }
+
+      applyFormConfig(data.form_config || {});
+
+      // FIX P3: Set priority button from session data
+      if (data.priority) {
+        const prioBtn = document.querySelector(`.prio-btn[onclick*="${data.priority}"]`);
+        if (prioBtn) setPriority(data.priority, prioBtn);
+      }
+
+      showScreen('s-form');
+      updateProgress();
+    } catch(e) {
+      showError('Unexpected Error', 'Something went wrong. Please refresh and try again.', e.message);
+    }
+  });
+
+  // ── Service display ───────────────────────────────────────────────────────
+  function buildServiceDisplay() {
+    const grid = document.getElementById('srv-display-grid');
+    if (!grid) return;
+    grid.innerHTML = ALL_SERVICES.map(s => {
+      const on = services.includes(s.id);
+      return `<div class="srv-card ${on ? 'on' : ''}"><div class="sc-label">${s.label}</div></div>`;
+    }).join('');
+  }
+
+  function setPriority(val, el) {
+    document.querySelectorAll('.prio-btn').forEach(b => b.className = 'prio-btn');
+    el.classList.add('sel-' + val.toLowerCase());
+    document.getElementById('h-priority').value = val;
+  }
+
+  function toggleChip(el, hiddenId) {
+    el.classList.toggle('sel');
+    const hidden = document.getElementById('h-' + hiddenId) || document.querySelector(`input[name="${hiddenId}"]`);
+    if (!hidden) return;
+    const group = hidden.closest('.fg') || hidden.parentElement;
+    const chips = group ? group.querySelectorAll('.chip.sel') : [];
+    hidden.value = Array.from(chips).map(c => c.textContent.trim()).join(', ');
+  }
+
+  function collectAccess() {
+    const el = document.getElementById('h-access_platforms');
+    if (!el) return;
+    const checked = Array.from(document.querySelectorAll('.acc-item input:checked')).map(c => c.value);
+    el.value = checked.join(', ');
+  }
+
+  function showScreen(id) {
+    ['s-loading','s-error','s-form','s-success'].forEach(s => {
+      const el = document.getElementById(s);
+      el.classList.remove('show');
+      el.style.display = 'none';
+    });
+    const t = document.getElementById(id);
+    if (id === 's-form') { t.style.display = 'block'; } else { t.style.display = 'flex'; }
+    t.classList.add('show');
+  }
+
+  function showError(title, desc, detail) {
+    document.getElementById('err-title').textContent = title;
+    document.getElementById('err-desc').textContent  = desc;
+    const d = document.getElementById('err-detail');
+    if (detail) { d.textContent = detail; d.style.display = 'block'; }
+    else d.style.display = 'none';
+    showScreen('s-error');
+  }
+
+  function updateProgress() {
+    document.querySelectorAll('.p-item').forEach(el => {
+      const n = parseInt(el.dataset.s);
+      el.classList.remove('active','done');
+      if (n === currentStep) el.classList.add('active');
+      else if (n < currentStep) el.classList.add('done');
+    });
+    document.querySelectorAll('.p-line').forEach(el => {
+      const n = parseInt(el.dataset.l);
+      el.classList.toggle('done', n < currentStep);
+    });
+    document.getElementById('btn-back').style.display = currentStep === 1 ? 'none' : 'flex';
+    document.getElementById('step-counter').textContent = `Step ${currentStep} of ${TOTAL_STEPS}`;
+    const btn = document.getElementById('btn-next');
+    btn.textContent = currentStep === TOTAL_STEPS ? 'Submit' : 'Next';
+  }
+
+  function showServiceBlocks() {
+    document.querySelectorAll('.srv-block').forEach(b => b.classList.remove('show'));
+    let any = false;
+    services.forEach(s => {
+      const b = document.getElementById('blk-' + s);
+      if (b) { b.classList.add('show'); any = true; }
+    });
+    const empty = document.getElementById('step2-empty');
+    if (empty) empty.style.display = any ? 'none' : 'block';
+  }
+
+  function goNext() {
+    if (!validate()) return;
+    if (currentStep === TOTAL_STEPS) { submitForm(); return; }
+    document.getElementById('step-' + currentStep).classList.remove('active');
+    currentStep++;
+    if (currentStep === 2) showServiceBlocks();
+    if (currentStep === TOTAL_STEPS && formConfig['req_signature'] !== false) setTimeout(initSigPad, 50);
+    document.getElementById('step-' + currentStep).classList.add('active');
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goBack() {
+    document.getElementById('step-' + currentStep).classList.remove('active');
+    currentStep--;
+    document.getElementById('step-' + currentStep).classList.add('active');
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function validate() {
+    document.querySelectorAll('.field-err').forEach(el => el.classList.remove('field-err'));
+    let ok = true;
+
+    if (currentStep === 1) {
+      const biz  = document.querySelector('[name="biz_industry"]');
+      const goal = document.querySelector('[name="core_goal"]');
+      if (biz  && !biz.value.trim()  && formConfig['req_industry']     !== false) { biz.classList.add('field-err');  ok = false; }
+      if (goal && !goal.value.trim() && formConfig['req_project_goal'] !== false) { goal.classList.add('field-err'); ok = false; }
+    }
+
+    if (currentStep === 3) {
+      if (formConfig['assets_folder_link'] !== false) {
+        const al = document.querySelector('[name="assets_link"]');
+        if (al && !al.value.trim()) { al.classList.add('field-err'); ok = false; }
+      }
+    }
+
+    if (currentStep === TOTAL_STEPS) {
+      if (!document.getElementById('chk1').checked ||
+          !document.getElementById('chk2').checked ||
+          !document.getElementById('chk3').checked) {
+        alert('Please confirm all three checkboxes to submit.');
+        return false;
+      }
+      if (formConfig['req_signature'] !== false && sigCanvas && sigHasData) {
+        document.getElementById('h-signature').value = sigCanvas.toDataURL('image/png');
+      }
+      // FIX: Block submit if signature is required but not drawn
+      if (formConfig['req_signature'] !== false && !sigHasData) {
+        alert('Please draw your signature before submitting.');
+        return false;
+      }
+      return true;
+    }
+
+    if (!ok) {
+      const firstErr = document.querySelector('.field-err');
+      if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    return ok;
+  }
+
+  function collectData() {
+    const data = {};
+    document.querySelectorAll('#s-form [name]').forEach(el => {
+      if (el.name && el.type !== 'checkbox') data[el.name] = el.value || '';
+    });
+    collectAccess();
+    data['access_platforms'] = document.getElementById('h-access_platforms')?.value || '';
+    // FIX: Save confirmation checkbox state for audit trail
+    data['confirmed_terms']      = document.getElementById('chk1')?.checked || false;
+    data['confirmed_timeline']   = document.getElementById('chk2')?.checked || false;
+    data['confirmed_permission'] = document.getElementById('chk3')?.checked || false;
+    return data;
+  }
+
+  async function submitForm() {
+    const btn = document.getElementById('btn-next');
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+
+    const formData = collectData();
+    const { error } = await sb
+      .from('onboarding_sessions')
+      .update({ status: 'completed', submitted_data: formData, submitted_at: new Date().toISOString() })
+      .eq('id', sessionId);
+
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = 'Submit';
+      alert('Submission failed: ' + error.message + '\n\nPlease try again.');
+    } else {
+      showScreen('s-success');
+    }
+  }
+</script>
+
+</body>
+</html>
